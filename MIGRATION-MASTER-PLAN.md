@@ -82,7 +82,7 @@ every screen, every component, every empty state.
 | Data | Same Supabase project: Postgres + private Storage bucket. No schema changes. |
 | Env vars | Identical set: `ANTHROPIC_API_KEY`, `DEEPGRAM_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_SECRET`, `SUPABASE_RECORDINGS_BUCKET`, Apify token. Optional, with code defaults: `ANTHROPIC_MODEL` (→ `claude-haiku-4-5`), `PHASE1_USER_ID` (→ `solo`). **The `APIFY_TOKEN` (spec) vs `APIFY_API_TOKEN` (code) naming inconsistency is KNOWN and PRESERVED — do not fix.** *Corrected 2026-07-29: this row previously read `SUPABASE_ANON_KEY`, which no code path uses — `api/_supabase.js` reads `SUPABASE_SERVICE_ROLE_KEY`, and §9's private-bucket access and server-side clamps require service-role. Verified live against the project. The anon key is not used by this app and must not be added.* |
 | Auth | Shared-secret `x-app-secret` gate, fail-closed, `requireSecret` first line of every handler. Real auth belongs to the multi-user phase, not this one. |
-| Old app | Stays live and untouched until the cutover checklist (§11, Phase 10) passes. |
+| Old app | Stays live and untouched until the cutover checklist (§11, Phase 9) passes. *Corrected 2026-12-04: this row said "Phase 10", but the cutover has been Phase 9 since §11 was written. It mattered once §11 gained a real Phase 10 (the Run Sheet redesign).* |
 
 ---
 
@@ -170,6 +170,18 @@ Adjudicated 2026-07-29. This table is closed. Nothing may be added to it.
 > scrape of the same suburb, and two acquisition paths with two opinions about
 > what a duplicate is means the same number gets called twice.
 
+> **AMENDED A FOURTH TIME 2026-12-04, by the owner: the Run Sheet redesign.**
+> Not a new feature. It is a re-presentation of what this table already keeps,
+> and §4.6 is the spec. Logged here because it changes which screen is home: `/`
+> becomes the Run Sheet (call queue plus brief), the Kanban board stays as a full
+> view, and the dashboard's surviving numbers, **including the stale-leads
+> hygiene counts KEPT below**, move into a one-line ledger. Nothing in KEEP is
+> cut by it. **It does NOT admit the lead engine** (discovery, enrichment, ICP
+> config, pipeline monitor, cost tracking). That is a separate amendment, still
+> waiting on the owner's legal decisions; the research is in
+> `reports/SA logistics lead engine.md`. Built as Phase 10 (§11), after the
+> cutover.
+
 ### KEEP (translate as-is, behaviour identical)
 | Feature | Notes |
 |---|---|
@@ -223,6 +235,19 @@ sci-fi labels, decoration posing as data), stop and strip.
 > ground plus glowing cyan is precisely the Neural Core failure mode, which is
 > why dark's cyan budget is the same ≤5% and why nothing else in the dark
 > palette saturates.
+
+> **AMENDED AGAIN 2026-12-04, by the owner: §4.6, the Run Sheet system.** The
+> owner asked for a *"fully usable"* tool and a UI that reads as *"more
+> professional"*. Asked what that meant, the owner chose a **full redesign that
+> keeps the identity**: navy ink, one cyan accent, and green/amber/red as
+> semantic colours only. The redesign has to answer one question for a stranger
+> in ten seconds: **who to call, and why.** The direction was approved on a
+> rendered preview with all four proposed risks accepted: receipt scorecards,
+> serif prose, condensed caps for names, and a ledger line with 2px corners.
+> **§4.1–§4.5 stay in force until Phase 10 ships.** Where §4.6 disagrees with
+> them, §4.6 is the target state, not current law. Lines it supersedes are named
+> at the end of §4.6 rather than struck here, because the app running today
+> still obeys them.
 
 ### 4.1 Palette
 Deliberate identity break from the owner's dark-themed NutriSA — separate
@@ -388,6 +413,102 @@ Score badge mapping, the 10% tint treatment, the type ramp, radii and spacing
 are untouched — they are skin-independent. `/styleguide` prints BOTH hexes per
 token, and the toggle is the acceptance test: flip it and every swatch must
 match its dark column, or the file has drifted from this table.
+
+### 4.6 The Run Sheet system — added 2026-12-04, built in Phase 10
+
+**The target state, not current law.** It takes effect when Phase 10 ships, and
+§4.1–§4.5 govern until then (see the amendment at the top of §4). Approved on a
+rendered preview, kept outside the repo at
+`~/.gstack/projects/SrimanArjunaPersadh-cold-call-coach-next/designs/design-system-20261204/preview.html`.
+
+**Home screen.** `/` becomes the **Run Sheet**: a numbered call queue on the
+left and the selected lead's brief on the right. Row 01 prints as a solid band
+(`--band-bg`), the strongest element on screen, and costs nothing from the cyan
+budget. **Ranking is computed in JavaScript, never by the model (§6).** Without
+the lead engine, the queue ranks on data the app already has: by stage, then
+never-called, then days since last touch. That is §8's stale-leads hygiene rule
+turned into an order. The dashboard's surviving numbers collapse into a
+one-line **ledger** across the top, and **the stale-leads counts §3 KEEPs live
+there**, not cut.
+
+**Shell.** A dimmed 184px sidebar (Run sheet · Leads · Board · Coach, with
+letter shortcuts) plus `⌘K`. The phone gets a bottom tab bar with Record in the
+centre. The Kanban board (§7) stays a full view; it is no longer the home
+screen.
+
+**Type — replaces §4.2's single family.** Each face has one job, and all four
+are self-hosted via `next/font`:
+
+| Role | Face |
+|---|---|
+| UI, labels, buttons | IBM Plex Sans 400–600 |
+| Every number: phones, scores, rands, times, row numbers | IBM Plex Mono, tabular |
+| Prose: why-call text, evidence quotes, coaching notes | Source Serif 4 |
+| Lead and company names, page titles only | Archivo ExtraCondensed 800, uppercase |
+
+Archivo Condensed never sets a sentence. Inputs stay ≥16px, the iOS zoom floor
+§12 records.
+
+**Palette — same token names; light values change only where measured.** The
+neutrals become tints of the navy ink instead of slate. WCAG ratios below were
+computed on 2026-12-04:
+
+| Token | Was | Now (light) | Measured |
+|---|---|---|---|
+| `--text-2` | `#3E4C66` | `#4F5464` | 7.54:1 on surface |
+| `--text-3` | `#64748B` | `#676B7A` | 5.30 surface · 5.03 bg · 4.76 surface-2 |
+| `--border` | `#E2E8F0` | `#DDDEE1` | — |
+| `--accent` | `#0891B2` | `#0E7490` | white text **5.36:1** (was 3.68) |
+| `--pass` | `#16A34A` | `#15803D` | 5.02 surface · 4.50 surface-2 |
+| `--warn` | `#D97706` | `#B45309` | 5.02 surface · 4.51 surface-2 |
+| `--fail` | `#DC2626` | `#B91C1C` | 6.47 surface · 5.81 surface-2 |
+| `--band-bg` / `--band-fg` | new | `#0A1128` / `#FFFFFF` | band text 10.25:1 |
+
+**Dark skin.** §4.5's dark values are unchanged; they already clear the bar
+(text-3 5.12, pass 7.62, warn 8.09, fail 6.28, navy on accent 10.34). Dark adds
+`--band-bg` `#E7ECF5` / `--band-fg` `#0B1220`, so the band inverts with the
+skin.
+
+**Score badges become stamps.** A 1px border in semantic ink, with **no tinted
+fill**. This retires §4.1's 10% tint, which is what §12's light-skin contrast
+failures were made of.
+
+**Temperature uses weight, never colour.** Hot is a solid ink chip, Warm an
+outlined chip, Nurture plain muted text. Green, amber and red stay pass, warn
+and fail, and nothing else (§1.5).
+
+**Scorecards become receipts.** This changes §5.2's layout only; §5.1's data is
+untouched. Each line reads: criterion, dotted leader, score, stamp. The quoted
+evidence sits underneath in serif, the fix in mono, and a ruled total closes
+it. The same layout will render the lead engine's ICP receipt if that is ever
+admitted (model verdicts, code points), which makes §6's contract visible on
+screen.
+
+**Geometry — replaces §4.3's spacing and radius lines.**
+- **Spacing:** a 4px grid. 12 and 20 are now permitted.
+- **Rows:** tables 40px; queue rows ≥56px, on two lines (name, then reason).
+- **Radius:** 2px everywhere.
+- **Unchanged:** the one-shadow rule, 1px borders, §4.3's modal rules, the 2px
+  focus ring, and touch targets ≥44px.
+
+**Motion.** One animation only: a logged call strikes its queue row through in
+180ms, then the row folds away. Everything else is an instant state change.
+
+**Unchanged:**
+- Token names.
+- Cyan ≤5% of any viewport and interaction-only: the Call button, focus ring,
+  active-nav tick and selected-row edge.
+- The four states (§4.4).
+- Light as default, dark opt-in, `prefers-color-scheme` never read.
+- The anti-reference: logs and insets are quiet `--surface-2`, never a black
+  glowing terminal.
+
+**Superseded when Phase 10 ships:**
+- §4.1's slate neutral and accent hexes, and its 10% tint badge rule.
+- §4.2's Plus Jakarta Sans and type ramp.
+- §4.3's "8 / 16 / 32 / 64 only" spacing and its 8px/6px radii.
+- §5.2's grid layout (the receipt replaces it).
+- §8's tile layout (the ledger replaces it).
 
 ---
 
@@ -1210,6 +1331,35 @@ stays live throughout. Do not start a phase until the previous one is merged.
       deployment paused) only after one full week of real use with zero
       regressions. **Verify:** one complete real workflow — scrape → call →
       score → link → dashboard reflects it — done entirely in the new app.
+- [ ] **Phase 10 — Run Sheet redesign.** Owner-requested 2026-12-04, with §3
+      and §4 amended the same day; §4.6 is the spec. **Starts only after Phase 9
+      has ticked.** No data-model change (§2).
+      **Order:**
+      1. `/styleguide` first: the tokens, the four faces, stamps, temperature
+         chips, the band, a receipt, the ledger and queue rows, in light and
+         dark, with the cyan audit in both skins.
+      2. The shell and sidebar.
+      3. The Run Sheet at `/`.
+      4. A table view for leads (the board stays).
+      5. The receipt scorecard.
+      6. The phone tab bar and Record screen.
+      7. §12's `tailwind-merge` type-scale fix lands here, because the ramp is
+         rewritten anyway.
+      **Settle before building** (raised with the draft, unanswered when this
+      was written):
+      - (a) "Permission & framing" is already a frozen §5.1 dimension, so a
+        permission-first opener should score well with no schema change.
+        Confirm that reading.
+      - (b) Four faces is more font weight than one family. Keep Source Serif 4,
+        or set prose in Plex Sans?
+      **Verify:**
+      - A stranger opens `/` and names the next call and its reason within ten
+        seconds.
+      - A contrast sweep of `/styleguide` passes in both skins. The light skin
+        failed on 108 text nodes; the target is zero.
+      - Cyan stays ≤5% in both skins.
+      - The phone pass walks the record flow end to end, including the four
+        states' failure column.
 
 ---
 
@@ -1222,14 +1372,14 @@ stays live throughout. Do not start a phase until the previous one is merged.
 | Kanban stale-indicators + never-called sort/filter | If the dashboard hygiene tile proves insufficient in use |
 | Collapsible kanban columns (the §7 rail, reversed) | If the stage list ever grows past what a viewport fits. The pattern is real — Trello, Jira and Linear all collapse a column to a vertical strip — it was simply the wrong trade at six columns on a full-width board. Re-add as a per-column toggle the owner controls, remembered across visits, NOT hardcoded to one stage. |
 | Google Places Autocomplete for the scraper's location field (§3 amendment, 2026-07-30) | If the calling ever leaves KwaZulu-Natal, or a hand-typed area wastes a real Apify run twice. Costs a `GOOGLE_PLACES_KEY`, a §9 route and per-keystroke billing; the hardcoded `SA_LOCATIONS` list is the standing answer until then. |
-| **Kanban on a phone in portrait** (Phase 4's gate, 2026-08-03) | Six columns at §7's card width fit a laptop, not a phone: portrait shows one column and a sliver, landscape three. Horizontal scrolling to reach `won` is a lot of thumb. Deferred, not broken — the owner works on a laptop and the drag, autoscroll and drop targets all verified fine. **The fix is the collapsible column already in this table, not a second phone-only layout**; a parallel board is two boards to keep in sync forever, for the screen this app is used on least. Revisit if the phone ever becomes the primary surface for triage rather than for recording. |
+| **Kanban on a phone in portrait** (Phase 4's gate, 2026-08-03) | Six columns at §7's card width fit a laptop, not a phone: portrait shows one column and a sliver, landscape three. Horizontal scrolling to reach `won` is a lot of thumb. Deferred, not broken — the owner works on a laptop and the drag, autoscroll and drop targets all verified fine. **The fix is the collapsible column already in this table, not a second phone-only layout**; a parallel board is two boards to keep in sync forever, for the screen this app is used on least. Revisit if the phone ever becomes the primary surface for triage rather than for recording. **→ Eased 2026-12-04 by §4.6: the home screen becomes the Run Sheet queue, which is a single column on a phone, so the board is no longer what a phone opens to.** |
 | ~~CSV import re-add~~ | ~~If a real lead list ever arrives from outside Google Maps (bought list, GHL export, collaborator's spreadsheet)~~ **FIRED 2026-09-15.** One did. §0 ruling 2 reversed, built as Phase 8c. |
 | **Reading `.xlsx` directly** (Phase 8c's ruling, 2026-09-15) | If `File → Save As → CSV UTF-8` becomes a step the owner resents, or a file arrives that Excel cannot export cleanly (multi-sheet workbooks, merged cells). Costs either SheetJS at ~400KB on the client or a hand-rolled ZIP inflate over `DecompressionStream`; the second is real and about 200 lines, and the sane trigger for it is the first time a conversion actually loses data rather than merely costs three clicks. Until then the modal detects a workbook by its magic bytes and names the three clicks. |
 | **Undo for a bulk delete** (Phase 8c, 2026-09-15) | If a bulk delete is ever regretted. Today the guard is the AlertDialog carrying the COUNT in its title plus the Export button one row above it, which is a real backup and takes one tap. A true undo means either a soft-delete column (a schema change, which §2 forbids in this migration) or holding the deleted rows in memory and re-POSTing them, which would give them new ids and silently break every call already linked to them. Both are worse than the confirm until the confirm actually fails someone. |
 | **Import mapping remembered between files** (Phase 8c, 2026-09-15) | If the same supplier's spreadsheet is imported more than about three times and the same three dropdowns get re-pointed every time. It is `localStorage` keyed on the header row, which is cheap — but it is also a preference this app has no surface for (§3's dark-mode amendment: "it is one control in the nav, not a settings screen"), and a remembered mapping that is silently wrong for a NEW file is worse than pointing two dropdowns. |
 | Funnel visualisation re-add | ~50+ leads flowing through stages |
-| **Teach `tailwind-merge` §4.2's type scale** (Phase 8b's finding, 2026-08-02) | `cn` runs `twMerge`, which does not know `text-stat/title/section/subhead/body/label` are font sizes and classifies them as text COLOURS. Wherever a component writes `text-body` before a colour class — input, textarea, select, card, and the three dialog descriptions — the *font size* is silently dropped and the element inherits 16px instead of §4.2's 15px. Phase 8b fixed only the one case where the casualty was the colour instead (the `lg` button; see §11). The general fix is `extendTailwindMerge` registering the scale as `font-size`. **It is deferred because it drops every input from 16px to 15px, and under 16px iOS Safari zooms the page on focus** — a phone-first tool cannot take that change without a real phone pass. Revisit with one. |
-| **Light-skin contrast pass** (§4.5's finding, 2026-08-02) | The light palette's badge tints measure 2.86–4.14:1 and its primary button 3.68:1, all under WCAG AA's 4.5. Phase 8b measured this while choosing dark values and left light alone — fixing it reopens §4.1, which is its own decision with its own on-screen review. Revisit if the app is ever read on a phone in sunlight and a score badge is the thing that cannot be read, or if anyone but the owner uses it. |
+| **Teach `tailwind-merge` §4.2's type scale** (Phase 8b's finding, 2026-08-02) | `cn` runs `twMerge`, which does not know `text-stat/title/section/subhead/body/label` are font sizes and classifies them as text COLOURS. Wherever a component writes `text-body` before a colour class — input, textarea, select, card, and the three dialog descriptions — the *font size* is silently dropped and the element inherits 16px instead of §4.2's 15px. Phase 8b fixed only the one case where the casualty was the colour instead (the `lg` button; see §11). The general fix is `extendTailwindMerge` registering the scale as `font-size`. **It is deferred because it drops every input from 16px to 15px, and under 16px iOS Safari zooms the page on focus** — a phone-first tool cannot take that change without a real phone pass. Revisit with one. **→ Scheduled 2026-12-04 into Phase 10, which rewrites the ramp anyway. Inputs stay ≥16px.** |
+| **Light-skin contrast pass** (§4.5's finding, 2026-08-02) | The light palette's badge tints measure 2.86–4.14:1 and its primary button 3.68:1, all under WCAG AA's 4.5. Phase 8b measured this while choosing dark values and left light alone — fixing it reopens §4.1, which is its own decision with its own on-screen review. Revisit if the app is ever read on a phone in sunlight and a score badge is the thing that cannot be read, or if anyone but the owner uses it. **→ Scheduled 2026-12-04: §4.6 reopens §4.1 deliberately. Stamps replace the tints, and every new light value is measured ≥4.5:1. It closes when Phase 10's contrast sweep passes.** |
 | Multi-user, real auth, RLS, POPIA, Sentry, VoIP | The "last 20%" — when anyone else uses this |
 | Custom domain | With the above |
 
