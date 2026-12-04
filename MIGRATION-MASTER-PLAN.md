@@ -79,8 +79,8 @@ every screen, every component, every empty state.
 | Hosting | Vercel, new project, same env vars re-added once |
 | API | Next.js Route Handlers translating the existing serverless functions 1:1 (§9) |
 | Runtime | Node runtime, NOT Edge — deliberate, carried over from the old app |
-| Data | Same Supabase project: Postgres + private Storage bucket. No schema changes. |
-| Env vars | Identical set: `ANTHROPIC_API_KEY`, `DEEPGRAM_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_SECRET`, `SUPABASE_RECORDINGS_BUCKET`, Apify token. Optional, with code defaults: `ANTHROPIC_MODEL` (→ `claude-haiku-4-5`), `PHASE1_USER_ID` (→ `solo`). **The `APIFY_TOKEN` (spec) vs `APIFY_API_TOKEN` (code) naming inconsistency is KNOWN and PRESERVED — do not fix.** *Corrected 2026-07-29: this row previously read `SUPABASE_ANON_KEY`, which no code path uses — `api/_supabase.js` reads `SUPABASE_SERVICE_ROLE_KEY`, and §9's private-bucket access and server-side clamps require service-role. Verified live against the project. The anon key is not used by this app and must not be added.* |
+| Data | Same Supabase project: Postgres + private Storage bucket. No schema changes. **Lifted for Phases 11a–11d only (§3's fifth amendment):** new tables are allowed there; `leads` and `calls` columns stay untouched. |
+| Env vars | Identical set: `ANTHROPIC_API_KEY`, `DEEPGRAM_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_SECRET`, `SUPABASE_RECORDINGS_BUCKET`, Apify token. Optional, with code defaults: `ANTHROPIC_MODEL` (→ `claude-haiku-4-5`), `PHASE1_USER_ID` (→ `solo`). **The `APIFY_TOKEN` (spec) vs `APIFY_API_TOKEN` (code) naming inconsistency is KNOWN and PRESERVED — do not fix.** *Corrected 2026-07-29: this row previously read `SUPABASE_ANON_KEY`, which no code path uses — `api/_supabase.js` reads `SUPABASE_SERVICE_ROLE_KEY`, and §9's private-bucket access and server-side clamps require service-role. Verified live against the project. The anon key is not used by this app and must not be added.* **Added for Phases 11a–11d (§3's fifth amendment):** `SERPER_API_KEY`, `EMAIL_VERIFIER_KEY`, `JINA_API_KEY` (optional), and `MONTHLY_SPEND_CAP_ZAR` (code default R540, about $30). The existing Apify token covers the Facebook actor. |
 | Auth | Shared-secret `x-app-secret` gate, fail-closed, `requireSecret` first line of every handler. Real auth belongs to the multi-user phase, not this one. |
 | Old app | Stays live and untouched until the cutover checklist (§11, Phase 9) passes. *Corrected 2026-12-04: this row said "Phase 10", but the cutover has been Phase 9 since §11 was written. It mattered once §11 gained a real Phase 10 (the Run Sheet redesign).* |
 
@@ -177,10 +177,67 @@ Adjudicated 2026-07-29. This table is closed. Nothing may be added to it.
 > view, and the dashboard's surviving numbers, **including the stale-leads
 > hygiene counts KEPT below**, move into a one-line ledger. Nothing in KEEP is
 > cut by it. **It does NOT admit the lead engine** (discovery, enrichment, ICP
-> config, pipeline monitor, cost tracking). That is a separate amendment, still
-> waiting on the owner's legal decisions; the research is in
+> config, pipeline monitor, cost tracking). That came the same day as a separate
+> amendment, the fifth (below). The research is in
 > `reports/SA logistics lead engine.md`. Built as Phase 10 (§11), after the
 > cutover.
+
+> **AMENDED A FIFTH TIME 2026-12-04, by the owner: the lead engine.** Modelled
+> on about 60% of a reference "AI SDR" build, studied in session on 2026-12-04
+> from its transcript and 11 screen captures. The engine keeps that build's
+> spine: discover → dedupe → score → threshold → enrich → brief → monitor. **It
+> drops the other 40% outright: no email sending, no sequences, no LinkedIn
+> actions, no CRM sync, no team seats.** The owner sells ad services to KZN
+> logistics companies, phone-first, on a data budget under ~$30/month. Four
+> additions, each bounded:
+>
+> 1. **ICP config + deterministic scorer.** One versioned ICP made of criteria,
+>    weights, knock-outs and a threshold. The model returns only
+>    `pass | fail | unknown` per criterion, with a verbatim quote and a source
+>    id. **Code** checks every quote against its stored source (a quote not
+>    found downgrades to `unknown`) and sums the points. It also computes
+>    coverage, the ceiling (best score if every unknown passed), the trigger
+>    decay and the band (Hot / Warm / Nurture). The tool schema has no score,
+>    points or weight field, and the model never sees the weights. §6's second
+>    contract is the spec.
+> 2. **Enrichment, cheapest first, stopping when the lead is complete:**
+>    1. Company team/contact pages via plain fetch, with Jina Reader as the
+>       fallback.
+>    2. Serper search snippets: `site:linkedin.com/in` and Freight News. These
+>       are search-result snippets only; **LinkedIn itself is never fetched.**
+>    3. Email address patterns plus a third-party verifier.
+>    4. Free code signals: Meta Pixel, GTM/GA4, the Google Ads tag, HTTPS, and
+>       PageSpeed via the free API.
+>    5. Facebook page/ad status via one Apify actor, spot-checked on 20 SA pages
+>       before it is trusted. The official Meta Ad Library API returns no SA
+>       commercial ads.
+> 3. **The brief.** Why call, the opener, three questions, landmines, then
+>    company and person, then the ICP receipt (§4.6's receipt layout). Every
+>    claim carries a source chip. A missing field says "Not found"; it is never
+>    invented.
+> 4. **Pipeline monitor + cost.** Runs with stage counters and a quiet log.
+>    `cost_events` records every paid call. The monitor shows cost per lead and
+>    per qualified lead, and spend by provider. A cost preview comes before each
+>    run. **A server-side monthly cap refuses any paid route once recorded spend
+>    reaches it.**
+>
+> **Email: stored, never sent** (the owner's call). The pre-merge rule "no email
+> fields" becomes **"no email sending"** (§9, §10). A decision-maker's email may
+> be stored with its source and verification status. No dependency that can
+> send mail enters the repo, and no route sends one.
+>
+> **The compliance layer was researched and ruled out of scope by the owner the
+> same day.** That covers the consent gate, NCC opt-out registry cleansing, the
+> calling-hours check, the recording notice and a suppression list. Recorded in
+> §12 so a future session neither builds it unasked nor mistakes its absence for
+> an oversight.
+>
+> **Rules this lifts on purpose:**
+> - §2's "no schema changes", for Phases 11a–11d only.
+> - §9's five-route table, which becomes seven.
+>
+> Each is recorded where it lives. Built as Phases 11a–11d (§11), after
+> Phase 10.
 
 ### KEEP (translate as-is, behaviour identical)
 | Feature | Notes |
@@ -588,6 +645,42 @@ computeMetrics(turns: DiarisedTurn[], repSpeaker: number): {
 - Scoring returns judgments and quotes only. If any prompt change would make the
   model return a computed number, that change is forbidden.
 
+### 6.1 The second contract: lead verdicts (added 2026-12-04, built in 11a)
+
+The same rule, applied to leads (§3's fifth amendment).
+
+**Model output: verdicts only.** For each ICP criterion the model returns one of
+`pass`, `fail` or `unknown`, plus a verbatim quote and the id of the numbered
+source snippet it came from. The schema has no score, points or weight field,
+and the model never sees the weights.
+
+**Code does everything else, in this order:**
+1. **Quote check.** Every quote is checked against its stored source; a quote
+   that isn't found downgrades the verdict to `unknown`.
+2. **Unknowns.** An `unknown` scores 0 and is never treated as `fail`.
+3. **Knock-outs.** A knock-out fires only on a `fail` backed by evidence.
+4. **Scores.** Fit is the sum of the weights that passed. Code also computes
+   coverage (the share of criteria known), the ceiling (fit if every unknown
+   passed), trigger points with their decay, and the band.
+
+**Fit and trigger stay separate.** A strong trigger never lifts a poor-fit lead
+out of Nurture.
+
+**Scores are never stored.** A pure function recomputes them from stored
+verdicts, so re-weighting costs no model calls.
+
+**Tests.**
+- **Unit and property tests (Vitest)** cover bounds (0–100), monotonicity
+  (another pass never lowers fit), order-independence, the decay curve, and
+  each band boundary.
+- **Model agreement** against a labelled golden set of 30–50 real leads is a
+  script, not CI.
+
+**Call shape.** `tool_choice: auto` with a strict schema. Forced `tool_choice`
+was flagged by research as possibly rejected on newer Sonnet/Opus models.
+**That is unverified, so check the current Anthropic docs in 11a.**
+`/api/analyze` is not touched.
+
 ---
 
 ## 7. KANBAN SPEC
@@ -761,9 +854,15 @@ Each existing serverless function becomes a Next.js Route Handler.
 | `/api/analyze` | POST | Deepgram Nova-3 diarised → Claude Haiku forced-tool-use vs frozen schema. Returns turns + scores; **client** computes metrics. |
 | `/api/leads` | GET, POST, PATCH, DELETE | CRUD, stage moves. Server clamps preserved. |
 | `/api/scrape` | POST | Apify Maps: 25-result server clamp, phone-first dedup, minReviews default 5. |
+| `/api/icp` | GET, PUT | *New in 11a (§3's fifth amendment).* The versioned ICP config. PUT writes a new version and never edits an old one, so every stored verdict still names the config it was judged against. |
+| `/api/runs` | GET, POST | *New in 11b.* POST starts a run; POST `?id=&step` advances it by a bounded batch inside the function time limit; GET returns status, counters and the log. Resumable: a closed tab pauses a run and never corrupts it. Every paid step writes `cost_events` and refuses once the month's recorded spend reaches `MONTHLY_SPEND_CAP_ZAR`. Enrich and judge are steps of a run, not routes of their own. A queue service was considered and rejected for one user at this volume. |
+
+*Amended 2026-12-04: five rows became seven, deliberately (§3's fifth
+amendment). Phase 8c's "§9 still has five" was true when it was written.*
 
 **Universal handler rules:** `requireSecret` is line one, fail-closed (503),
-every route. `user_id='solo'` clamp on every query. No email fields. No stack
+every route. `user_id='solo'` clamp on every query. ~~No email fields.~~ **No
+email sending** (amended 2026-12-04: emails may be stored, never sent). No stack
 traces or storage paths in error bodies. Service-role client exists server-side
 only; zero frontend lines carry any token.
 
@@ -777,7 +876,7 @@ only; zero frontend lines carry any token.
   only · never `/ship`.
 - Code-delivery standard, every change: (a) the change, (b) exact test/verify
   steps, (c) exact git commands (`git add .` / `git commit -m "…"` / `git push`).
-- Pre-merge checklist: `requireSecret` line one ✓ · no email fields ✓ ·
+- Pre-merge checklist: `requireSecret` line one ✓ · no email sending ✓ ·
   server-side clamps ✓ · zero frontend token lines ✓ · four states present ✓ ·
   cyan ≤5% ✓.
 - Live Server / `vercel dev` + real-phone verification is the OWNER'S job.
@@ -1347,9 +1446,11 @@ stays live throughout. Do not start a phase until the previous one is merged.
          rewritten anyway.
       **Settle before building** (raised with the draft, unanswered when this
       was written):
-      - (a) "Permission & framing" is already a frozen §5.1 dimension, so a
+      - (a) ~~"Permission & framing" is already a frozen §5.1 dimension, so a
         permission-first opener should score well with no schema change.
-        Confirm that reading.
+        Confirm that reading.~~ **Closed 2026-12-04:** the owner ruled the
+        compliance layer out (§3's fifth amendment). There is no
+        permission-first opener, and the call script and §5.1 are unchanged.
       - (b) Four faces is more font weight than one family. Keep Source Serif 4,
         or set prose in Plex Sans?
       **Verify:**
@@ -1360,6 +1461,45 @@ stays live throughout. Do not start a phase until the previous one is merged.
       - Cyan stays ≤5% in both skins.
       - The phone pass walks the record flow end to end, including the four
         states' failure column.
+- [ ] **Phase 11a — ICP + scorer over existing leads.** §3's fifth amendment,
+      with §6.1 as the spec. Starts after Phase 10. New tables `icp_configs`,
+      `verdicts` and `sources` (§2's lift); route `/api/icp`.
+      **What it builds:**
+      - An ICP config screen with a live "N of your leads would qualify" count,
+        computed in JS from stored verdicts.
+      - First-pass verdicts from Maps fields and the homepage only.
+      - The ICP receipt, in §4.6's layout.
+      - The Run Sheet ranking by fit, then band.
+
+      **Verify:**
+      - Re-weighting re-scores every lead with zero model calls.
+      - A planted fabricated quote downgrades to `unknown`.
+      - §6.1's property tests pass.
+- [ ] **Phase 11b — Enrichment + signals.** The enrichment steps in §3's fifth
+      amendment, behind `cost_events` and the monthly cap. Adds tables
+      `contacts`, `signals`, `runs` and `cost_events`, and route `/api/runs`.
+      **The first 50 leads are measurement, not production.** Record in this
+      entry:
+      - the Maps-to-finished-lead yield;
+      - the share of sites that name a decision-maker;
+      - the Facebook ad flag's accuracy on 20 hand-checked SA pages;
+      - Haiku's agreement with the golden set.
+
+      Then tune the weights. Every number the research assumed is checked here.
+      **Verify:** a closed tab mid-run resumes cleanly, and LinkedIn is never
+      fetched (search snippets only).
+- [ ] **Phase 11c — Brief.** It replaces the Run Sheet's right panel: why call,
+      opener, three questions, landmines, company and person, then the receipt.
+      **Verify:** every sentence traces to a source chip or reads "Not found";
+      nothing is invented.
+- [ ] **Phase 11d — Pipeline monitor + cost.**
+      - Stage counters and a quiet `--surface-2` log.
+      - Spend by provider, cost per lead and per qualified lead, and a cost
+        preview before each run.
+      - The cap: a warning at 85% and refusal at 100%.
+
+      **Verify:** with `MONTHLY_SPEND_CAP_ZAR=1`, the next paid step refuses
+      with a plain-English error and charges nothing.
 
 ---
 
@@ -1382,6 +1522,8 @@ stays live throughout. Do not start a phase until the previous one is merged.
 | **Light-skin contrast pass** (§4.5's finding, 2026-08-02) | The light palette's badge tints measure 2.86–4.14:1 and its primary button 3.68:1, all under WCAG AA's 4.5. Phase 8b measured this while choosing dark values and left light alone — fixing it reopens §4.1, which is its own decision with its own on-screen review. Revisit if the app is ever read on a phone in sunlight and a score badge is the thing that cannot be read, or if anyone but the owner uses it. **→ Scheduled 2026-12-04: §4.6 reopens §4.1 deliberately. Stamps replace the tints, and every new light value is measured ≥4.5:1. It closes when Phase 10's contrast sweep passes.** |
 | Multi-user, real auth, RLS, POPIA, Sentry, VoIP | The "last 20%" — when anyone else uses this |
 | Custom domain | With the above |
+| **Compliance layer** (§3's fifth amendment, 2026-12-04) | Consent gate before dialling, NCC opt-out registry cleansing, calling-hours check, recording notice, permanent suppression list. Researched 2026-12-04 (`reports/SA logistics lead engine.md`: the Information Regulator reads live sales calls as POPIA s69 "electronic communication", and NCC direct-marketer registration closes 2026-12-31) and **ruled out of scope by the owner the same day**. Revisit if the Information Regulator or the NCC ever contacts the owner, or if anyone else starts calling from this app. |
+| Lead-engine extras (§3's fifth amendment) | Email sending and sequences · LinkedIn anything · CRM sync · Apollo or other paid enrichment · CIPC director lookups (R30–R100 each; top accounts by hand) · Google Ads Transparency screening beyond a monthly batch · learned (not rule-based) scoring. Revisit learned scoring after 50+ closed deals; the rest only if the owner asks. |
 
 ---
 

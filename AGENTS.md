@@ -38,7 +38,7 @@ command per line, always.
 
 ## Pre-merge checklist (§10)
 
-`requireSecret` line one · no email fields · server-side clamps · zero frontend
+`requireSecret` line one · no email sending (storing is allowed since §3's fifth amendment) · server-side clamps · zero frontend
 token lines · four states present · cyan ≤5%.
 
 ## Design system quick reference
